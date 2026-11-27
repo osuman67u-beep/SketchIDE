@@ -22,18 +22,28 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Force Flutter to use Java 17
+      - name: Force Java 17 everywhere
         run: |
-          echo "JAVA_HOME=$JAVA_HOME"
-          java -version
-          flutter config --jdk-dir "$JAVA_HOME"
+          JDK17="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          echo "Using JDK: $JDK17"
+          "$JDK17/bin/java" -version
+          echo "JAVA_HOME=$JDK17" >> "$GITHUB_ENV"
+          echo "$JDK17/bin" >> "$GITHUB_PATH"
+          flutter config --jdk-dir "$JDK17"
+          mkdir -p android
+          touch android/gradle.properties
+          sed -i '/^org.gradle.java.home=/d' android/gradle.properties
+          echo "" >> android/gradle.properties
+          echo "org.gradle.java.home=$JDK17" >> android/gradle.properties
+          cd android && (./gradlew --stop || true)
 
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Flutter doctor
+        run: flutter doctor -v
+
       - name: Build release APK
-        env:
-          JAVA_HOME: ${{ env.JAVA_HOME }}
         run: flutter build apk --release
 
       - name: Upload release APK artifact
