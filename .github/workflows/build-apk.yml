@@ -61,11 +61,11 @@ jobs:
         run: |
           for f in android/settings.gradle android/settings.gradle.kts android/build.gradle android/build.gradle.kts; do
             if [ -f "$f" ]; then
-              sed -i -E 's/(com\.android\.(application|library)"?\)?[^0-9]*version[^0-9"]*")[0-9]+\.[0-9]+\.[0-9]+(")/\18.7.3\3/g' "$f"
-              sed -i -E 's#(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+#\18.7.3#g' "$f"
+              sed -i -E 's/(com\.android\.(application|library)"?\)?[^0-9]*version[^0-9"]*")[0-9]+\.[0-9]+\.[0-9]+(")/\19.1.1\3/g' "$f"
+              sed -i -E 's#(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+#\19.1.1#g' "$f"
             fi
           done
-          sed -i -E 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i -E 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-all.zip#' android/gradle/wrapper/gradle-wrapper.properties
           echo "--- AGP lines ---"
           grep -rn "com.android" android/settings.gradle* android/build.gradle* 2>/dev/null || true
           cat android/gradle/wrapper/gradle-wrapper.properties
@@ -81,4 +81,3 @@ jobs:
         with:
           name: sketchide-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
