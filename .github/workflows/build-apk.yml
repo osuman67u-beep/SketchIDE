@@ -53,15 +53,13 @@ jobs:
           flutter --version
           dart --version
 
-      # 5. Android SDK kur
+      # 5. Android SDK kur ve lisansları kabul et
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: ''
 
-      # 6. Android SDK bileşenlerini yükle
+      # 6. Android SDK bileşenlerini kur
       - name: Install Android SDK Components
         shell: bash
         run: |
@@ -69,10 +67,6 @@ jobs:
             "platforms;android-36" \
             "build-tools;36.0.0" \
             "platform-tools"
-
-          yes | sdkmanager --licenses
-
-          yes | flutter doctor --android-licenses
 
       # 7. Gradle repository yapılandırması
       - name: Configure Gradle Repositories
@@ -98,7 +92,6 @@ jobs:
         shell: bash
         run: |
           mkdir -p android
-
           touch android/gradle.properties
 
           sed -i '/^org.gradle.java.home=/d' android/gradle.properties
@@ -111,13 +104,13 @@ jobs:
           flutter clean
           flutter pub get
 
-      # 10. Build ortamını doğrula
+      # 10. Build ortamını kontrol et
       - name: Verify Build Environment
         run: |
           java -version
           flutter --version
           dart --version
-          sdkmanager --list_installed
+          flutter doctor -v
 
       # 11. Release APK oluştur
       - name: Build Release APK
