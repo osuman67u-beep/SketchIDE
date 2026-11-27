@@ -14,42 +14,20 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat << 'EOF' > ~/.gradle/init.d/maven-mirror.init.gradle
-          allprojects {
-            buildscript {
-              repositories {
-                all { ArtifactRepository repo ->
-                  if (repo instanceof MavenArtifactRepository) {
-                    def url = repo.url.toString()
-                    if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
-                      project.logger.lifecycle "Repository ${repo.url} replaced by Google mirror."
-                      remove repo
-                    }
-                  }
-                }
-                maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
-                mavenCentral()
-              }
-            }
-            repositories {
-              all { ArtifactRepository repo ->
-                if (repo instanceof MavenArtifactRepository) {
-                  def url = repo.url.toString()
-                  if (url.startsWith('https://repo.maven.apache.org/maven2') || url.startsWith('https://repo1.maven.org/maven2')) {
-                    project.logger.lifecycle "Repository ${repo.url} replaced by Google mirror."
-                    remove repo
-                  }
-                }
-              }
-              maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
-              mavenCentral()
-            }
-          }
           settingsEvaluated { settings ->
             settings.pluginManagement {
               repositories {
                 maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
                 google()
                 gradlePluginPortal()
+                mavenCentral()
+              }
+            }
+            settings.dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+              repositories {
+                maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                google()
                 mavenCentral()
               }
             }
