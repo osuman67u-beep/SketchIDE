@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sketchide-release-build
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Flutter Release APK
@@ -24,16 +28,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      # 3. Flutter stable kur
+      # 3. Flutter kur
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.1'
           cache: true
 
-      # 4. Java 17 yapılandır
-      - name: Configure Java 17
+      # 4. Java yapılandır
+      - name: Configure Java
         shell: bash
         run: |
           JDK17="${JAVA_HOME_17_X64:-$JAVA_HOME}"
@@ -41,92 +47,86 @@ jobs:
           echo "JAVA_HOME=$JDK17" >> "$GITHUB_ENV"
           echo "$JDK17/bin" >> "$GITHUB_PATH"
 
-          flutter config --jdk-dir "$JDK17"
+          flutter config --jdk-dir="$JDK17"
 
           java -version
-          flutter doctor -v
+          flutter --version
+          dart --version
 
-      # 5. Gradle Flutter Maven repository düzeltmesi
+      # 5. Android SDK kur
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: ''
+
+      # 6. Android SDK bileşenlerini yükle
+      - name: Install Android SDK Components
+        shell: bash
+        run: |
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "platform-tools"
+
+          yes | sdkmanager --licenses
+
+          yes | flutter doctor --android-licenses
+
+      # 7. Gradle repository yapılandırması
       - name: Configure Gradle Repositories
         shell: bash
         run: |
           mkdir -p ~/.gradle/init.d
 
           cat > ~/.gradle/init.d/build-fixes.init.gradle <<'EOF'
-
           gradle.beforeProject { project ->
-
-              // Flutter Engine Maven deposu
               project.repositories {
                   maven {
                       name = "FlutterEngine"
                       url = uri("https://storage.googleapis.com/download.flutter.io")
                   }
-
                   google()
                   mavenCentral()
               }
-
           }
-
           EOF
 
-      # 6. Android SDK 36 kur
-      - name: Install Android SDK 36
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK Components
-        run: |
-          sdkmanager "platforms;android-36"
-          sdkmanager "build-tools;36.0.0"
-          sdkmanager "platform-tools"
-
-      # 7. Android Gradle compileSdk yapılandır
-      - name: Configure Android Build
+      # 8. Gradle Java yapılandırması
+      - name: Configure Gradle Java
         shell: bash
         run: |
+          mkdir -p android
 
-          # Gradle Java 17
           touch android/gradle.properties
 
           sed -i '/^org.gradle.java.home=/d' android/gradle.properties
 
           echo "org.gradle.java.home=$JAVA_HOME" >> android/gradle.properties
 
-          # compileSdk 36
-          for f in android/app/build.gradle android/app/build.gradle.kts; do
-            if [ -f "$f" ]; then
-              sed -i -E \
-                's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g' "$f"
-
-              sed -i -E \
-                's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' "$f"
-
-              sed -i \
-                's/flutter.compileSdkVersion/36/g' "$f"
-            fi
-          done
-
-      # 8. Flutter bağımlılıkları
+      # 9. Flutter bağımlılıkları
       - name: Install Flutter Dependencies
         run: |
           flutter clean
           flutter pub get
 
-      # 9. Flutter ve Gradle bilgileri
+      # 10. Build ortamını doğrula
       - name: Verify Build Environment
         run: |
+          java -version
           flutter --version
           dart --version
-          java -version
+          sdkmanager --list_installed
 
-      # 10. Release APK oluştur
+      # 11. Release APK oluştur
       - name: Build Release APK
         run: |
           flutter build apk --release
 
-      # 11. APK kontrol
+      # 12. APK kontrol
       - name: Verify APK
+        shell: bash
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
 
@@ -135,9 +135,10 @@ jobs:
             exit 1
           fi
 
+          echo "APK başarıyla oluşturuldu!"
           ls -lh "$APK"
 
-      # 12. APK yükle
+      # 13. APK yükle
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
