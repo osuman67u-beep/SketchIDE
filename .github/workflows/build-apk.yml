@@ -18,15 +18,17 @@ jobs:
             settings.pluginManagement {
               repositories {
                 maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                maven { url "https://storage.googleapis.com/download.flutter.io" }
                 google()
                 gradlePluginPortal()
                 mavenCentral()
               }
             }
             settings.dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+              repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
               repositories {
                 maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }
+                maven { url "https://storage.googleapis.com/download.flutter.io" }
                 google()
                 mavenCentral()
               }
@@ -81,3 +83,4 @@ jobs:
         with:
           name: sketchide-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          
